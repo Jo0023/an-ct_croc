@@ -24,7 +24,7 @@ an-ct_croc/
 └── manifests/           # Manifestes Kubernetes finaux pour l'application vectorielle
 ```
 
-### 🔬 Détail des labs
+### Détail des labs
 
 | Lab | Contenu principal | Technologies clés |
 | :--- | :--- | :--- |
