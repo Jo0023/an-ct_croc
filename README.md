@@ -1,6 +1,6 @@
-# 🚀 an-ct_croc – Projet MLOps & Vector Search sur Kubernetes
+# an-ct_croc – Projet MLOps & Vector Search sur Kubernetes
 
-## 📖 Aperçu
+## Aperçu
 
 Ce dépôt regroupe une série de travaux pratiques (labs) réalisés dans le cadre d'une formation avancée en Cloud, Data et MLOps. L'objectif final est de déployer une **application de recherche vectorielle** (FastAPI) couplée à un **pipeline d'entraînement de modèle ML** (MLflow, scikit-learn), le tout orchestré sur **Kubernetes** avec une gestion GitOps via **Argo CD**.
 
@@ -11,7 +11,7 @@ Le projet couvre l'ensemble du cycle de vie d'une application data :
 - **MLOps** : Suivi d'expériences et de métriques avec MLflow.
 - **GitOps** : Déploiement automatisé et continu via Argo CD.
 
-## 🏗️ Architecture du projet
+## Architecture du projet
 
 Le dépôt est organisé en quatre labs progressifs, complétés par des manifestes Kubernetes finaux.
 
@@ -24,7 +24,7 @@ an-ct_croc/
 └── manifests/           # Manifestes Kubernetes finaux pour l'application vectorielle
 ```
 
-### 🔬 Détail des labs
+### Détail des labs
 
 | Lab | Contenu principal | Technologies clés |
 | :--- | :--- | :--- |
@@ -33,7 +33,7 @@ an-ct_croc/
 | **Lab 3** | Installation et configuration du serveur de suivi d'expériences MLflow. | MLflow, Kubernetes |
 | **Lab 4** | Développement de l'API `vector-app` et des scripts d'entraînement (Iris dataset). Déploiement continu avec Argo CD. | FastAPI, scikit-learn, MLflow, Argo CD |
 
-## 🛠️ Technologies utilisées
+## Technologies utilisées
 
 - **Orchestration** : Kubernetes, Helm, Argo CD
 - **Backend** : FastAPI, Uvicorn
@@ -42,7 +42,7 @@ an-ct_croc/
 - **Conteneurisation** : Docker, Harbor (registre privé)
 - **Langages** : Python, YAML
 
-## ⚙️ Prérequis
+## Prérequis
 
 - Un cluster Kubernetes fonctionnel (Minikube, k3s, ou cluster cloud).
 - `kubectl` configuré pour interagir avec le cluster.
@@ -50,7 +50,7 @@ an-ct_croc/
 - Un serveur MLflow accessible (voir `lab3/mlflow-setup`).
 - Python 3.9+ pour exécuter les scripts localement.
 
-## 🚀 Installation et déploiement
+## Installation et déploiement
 
 ### 1. Cloner le dépôt
 
@@ -77,7 +77,7 @@ kubectl apply -f lab4/argocd-application.yaml
 
 Argo CD synchronisera automatiquement les manifestes du dossier `manifests/` et déploiera l'application.
 
-## 📡 Utilisation de l'API
+## Utilisation de l'API
 
 Une fois déployée, l'API FastAPI expose les endpoints suivants (accessibles via le NodePort `30089` ou le service `vector-app-argocd`) :
 
@@ -95,7 +95,7 @@ Une fois déployée, l'API FastAPI expose les endpoints suivants (accessibles vi
 curl "http://<NODE_IP>:30089/search/?vector=0.1,0.2,...,0.128&limit=5"
 ```
 
-## 🧪 Pipeline ML (MLflow)
+## Pipeline ML (MLflow)
 
 Les scripts dans `lab4/` permettent d'entraîner un modèle `RandomForestClassifier` sur le dataset Iris et de logger les paramètres, métriques et le modèle dans MLflow.
 
@@ -109,7 +109,7 @@ Les scripts dans `lab4/` permettent d'entraîner un modèle `RandomForestClassif
 python lab4/final_training_with_metrics.py
 ```
 
-## 📂 Structure détaillée du dépôt
+## Structure détaillée du dépôt
 
 - **`lab1/`** : Contient les configurations pour les VMs (`local`, `vm-1`, `vm-2`).
 - **`lab2/`** : Fichiers `values.yaml` pour le déploiement Helm de Harbor, Qdrant et Redis.
@@ -122,10 +122,10 @@ python lab4/final_training_with_metrics.py
   - `argocd-application.yaml` : Définition de l'application Argo CD.
 - **`manifests/`** : Manifestes Kubernetes finaux (`deployment.yaml`, `service.yaml`) pour l'application vectorielle, utilisés par Argo CD.
 
-## 🤝 Contribution
+## Contribution
 
 Les contributions sont les bienvenues. N'hésitez pas à ouvrir une issue ou à soumettre une pull request pour améliorer la documentation, corriger des bugs ou ajouter de nouvelles fonctionnalités.
 
-## 📄 Licence
+## Licence
 
 Ce projet est à but pédagogique et académique. Aucune licence commerciale n'est associée à ce dépôt.
