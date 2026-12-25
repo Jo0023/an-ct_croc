@@ -6,9 +6,9 @@ Ce dépôt regroupe une série de travaux pratiques (labs) réalisés dans le ca
 
 Le projet couvre l'ensemble du cycle de vie d'une application data :
 
-- **Infrastructure** : Déploiement de services (Redis, Qdrant, MLflow) sur un cluster Kubernetes.
+- **Infrastructure** : Déploiement de services (Redis, Qdrant, Harbor, MLflow, JupyterHub) sur un cluster Kubernetes avec Ingress et TLS.
 - **Développement** : API REST FastAPI pour l'indexation et la recherche de vecteurs.
-- **MLOps** : Suivi d'expériences et de métriques avec MLflow.
+- **MLOps** : Suivi d'expériences, de métriques et d'artefacts avec MLflow ; détection de **data drift** avec Evidently.
 - **GitOps** : Déploiement automatisé et continu via Argo CD.
 
 ## Architecture du projet
@@ -24,30 +24,32 @@ an-ct_croc/
 └── manifests/           # Manifestes Kubernetes finaux pour l'application vectorielle
 ```
 
-### Détail des labs
+### 🔬 Détail des labs
 
 | Lab | Contenu principal | Technologies clés |
 | :--- | :--- | :--- |
 | **Lab 1** | Préparation de l'environnement (VMs `local`, `vm-1`, `vm-2`). | Infrastructure, Réseau |
-| **Lab 2** | Déploiement des briques de base : Redis (cache), Qdrant (base vectorielle), Harbor (registre d'images). | Helm, Redis, Qdrant, Harbor |
-| **Lab 3** | Installation et configuration du serveur de suivi d'expériences MLflow. | MLflow, Kubernetes |
-| **Lab 4** | Développement de l'API `vector-app` et des scripts d'entraînement (Iris dataset). Déploiement continu avec Argo CD. | FastAPI, scikit-learn, MLflow, Argo CD |
+| **Lab 2** | Déploiement des briques de base : Redis (cache), Qdrant (base vectorielle), Harbor (registre d'images) avec Ingress TLS. | Helm, Redis, Qdrant, Harbor, TLS |
+| **Lab 3** | Installation et configuration du serveur de suivi d'expériences MLflow (accès `mlflow.labs.itmo.loc:5000`). | MLflow, Kubernetes |
+| **Lab 4** | Développement de l'API `vector-app` et des scripts d'entraînement (Iris dataset), artefacts MLflow, drift Evidently, JupyterHub et déploiement continu avec Argo CD (`vector-app-tp4`). | FastAPI, scikit-learn, MLflow, Evidently, Argo CD, JupyterHub |
 
 ## Technologies utilisées
 
 - **Orchestration** : Kubernetes, Helm, Argo CD
 - **Backend** : FastAPI, Uvicorn
 - **Bases de données** : Redis (cache), Qdrant (recherche vectorielle)
-- **MLOps** : MLflow, scikit-learn, Python (pickle)
-- **Conteneurisation** : Docker, Harbor (registre privé)
+- **MLOps** : MLflow, scikit-learn, Evidently (data drift), Python (pickle)
+- **Environnement interactif** : JupyterHub (Helm chart 4.3.1, JupyterHub 5.4.1)
+- **Conteneurisation & registre** : Docker, Harbor (registre privé)
+- **Sécurité & exposition** : Ingress, secrets TLS (`kubernetes.io/tls`)
 - **Langages** : Python, YAML
 
 ## Prérequis
 
 - Un cluster Kubernetes fonctionnel (Minikube, k3s, ou cluster cloud).
 - `kubectl` configuré pour interagir avec le cluster.
-- `helm` (pour le lab 2).
-- Un serveur MLflow accessible (voir `lab3/mlflow-setup`).
+- `helm` (pour les labs 2 et 3).
+- Un serveur MLflow accessible (`http://mlflow.labs.itmo.loc:5000`).
 - Python 3.9+ pour exécuter les scripts localement.
 
 ## Installation et déploiement
@@ -63,9 +65,19 @@ cd an-ct_croc
 
 Les fichiers `values.yaml` pour Redis, Qdrant et Harbor se trouvent dans `lab2/`. Utilisez-les avec Helm pour déployer les services sur votre cluster.
 
+```bash
+# Exemple de vérification des releases Helm
+helm list -n default
+# harbor    harbor-1.18.0    2.14.0
+# qdrant    qdrant-1.15.5    v1.15.5
+# redis     redis-3.2.2     8.2.2
+```
+
+![Cluster Helm, pods et ingress](docs/images/cluster-helm-ingress.png)
+
 ### 3. Configurer MLflow (Lab 3)
 
-Le dossier `lab3/mlflow-setup` contient les manifestes nécessaires pour déployer le serveur MLflow. Assurez-vous que le serveur est accessible à l'adresse configurée dans les scripts (`http://mlflow.labs.itmo.loc:5000` dans les scripts d'exemple).
+Le dossier `lab3/mlflow-setup` contient les manifestes nécessaires pour déployer le serveur MLflow. Assurez-vous que le serveur est accessible à l'adresse configurée dans les scripts (`http://mlflow.labs.itmo.loc:5000`).
 
 ### 4. Déployer l'application vectorielle et le pipeline ML (Lab 4)
 
@@ -75,11 +87,21 @@ L'application `vector-app` est définie dans `lab4/` et `manifests/`. Le déploi
 kubectl apply -f lab4/argocd-application.yaml
 ```
 
-Argo CD synchronisera automatiquement les manifestes du dossier `manifests/` et déploiera l'application.
+Argo CD synchronise automatiquement les manifestes du dossier `manifests/` (branche `main`) de l'application `vector-app-tp4`.
+
+### 5. Environnement JupyterHub (optionnel)
+
+Un environnement JupyterHub a également été déployé via Helm pour l'expérimentation interactive :
+
+- Namespace : `jupyterhub`
+- Helm chart : `jupyterhub-4.3.1` (JupyterHub 5.4.1)
+- Accès : `https://jupyter.k8s.labs.itmo.loc:30443`
+
+![Installation Helm de JupyterHub](docs/images/jupyterhub-helm.png)
 
 ## Utilisation de l'API
 
-Une fois déployée, l'API FastAPI expose les endpoints suivants (accessibles via le NodePort `30089` ou le service `vector-app-argocd`) :
+Une fois déployée, l'API FastAPI expose les endpoints suivants (accessibles via l'Ingress `vector-app.k8s.labs.itmo.loc` ou le NodePort `30089`) :
 
 | Méthode | Endpoint | Description |
 | :--- | :--- | :--- |
@@ -92,16 +114,34 @@ Une fois déployée, l'API FastAPI expose les endpoints suivants (accessibles vi
 **Exemple de requête de recherche :**
 
 ```bash
-curl "http://<NODE_IP>:30089/search/?vector=0.1,0.2,...,0.128&limit=5"
+curl "http://vector-app.k8s.labs.itmo.loc/search/?vector=0.1,0.2,...,0.128&limit=5"
 ```
 
-## Pipeline ML (MLflow)
+## Pipeline ML & MLOps (MLflow, Evidently)
 
-Les scripts dans `lab4/` permettent d'entraîner un modèle `RandomForestClassifier` sur le dataset Iris et de logger les paramètres, métriques et le modèle dans MLflow.
+Les scripts dans `lab4/` permettent d'entraîner un modèle `RandomForestClassifier` sur le dataset Iris, de logger paramètres, métriques et artefacts dans MLflow, et de simuler une détection de data drift.
 
 - `ml_training_script.py` : Script d'entraînement de base.
-- `final_training_with_metrics.py` : Version améliorée avec logging détaillé des métriques et sauvegarde locale du modèle.
-- `mlflow_experiment.py` : Recrée une expérience MLflow avec plusieurs runs pour comparaison.
+- `final_training_with_metrics.py` : Version avec logging détaillé des métriques et sauvegarde locale du modèle.
+- `mlflow_experiment.py` : Comparaison de plusieurs runs MLflow.
+- `train_iris_with_artifacts.py` : Journalisation d'artefacts structurés (`training_config.json`, `dataset_info.json`, `feature_importance.json`).
+- `test_evidently.py` : Analyse de **data drift** avec Evidently (`Statistical KS Test`).
+
+**Exemples de runs MLflow :**
+
+| Expérience | Run | Métriques clés |
+| :--- | :--- | :--- |
+| `Iris-Classification` | `RandomForest-Baseline` | `accuracy = 0.89`, `test_samples = 45`, `train_samples = 105` |
+| `Iris-Classification-With-Artifacts` | `RandomForest-With-Artifacts` | `accuracy = precision = recall = f1_score = 0.933`, `n_estimators = 100`, `max_depth = 5` |
+| `Iris-Data-Drift-Analysis` | `Data-Drift-Evidently` | `data_drift_detected = 1`, `data_drift_score ≈ 1.0`, méthode KS |
+
+### Suivi des runs et artefacts
+
+![MLflow RandomForest Baseline](docs/images/mlflow-baseline.png)
+
+![MLflow Data Drift Evidently](docs/images/mlflow-data-drift.png)
+
+![MLflow Artefacts](docs/images/mlflow-artifacts.png)
 
 **Lancer un entraînement :**
 
@@ -109,18 +149,29 @@ Les scripts dans `lab4/` permettent d'entraîner un modèle `RandomForestClassif
 python lab4/final_training_with_metrics.py
 ```
 
+![Sortie terminal entraînement MLflow](docs/images/mlflow-training-output.png)
+
+## GitOps avec Argo CD
+
+L'application Argo CD `vector-app-tp4` surveille le dépôt `https://github.com/Jo0023/an-ct_croc.git`, dossier `manifests`, branche `main`, avec synchronisation automatique (`prune: true`, `selfHeal: true`).
+
+![Applications Argo CD](docs/images/argocd-applications.png)
+
+![Topologie Argo CD](docs/images/argocd-topology.png)
+
 ## Structure détaillée du dépôt
 
-- **`lab1/`** : Contient les configurations pour les VMs (`local`, `vm-1`, `vm-2`).
+- **`lab1/`** : Configurations pour les VMs (`local`, `vm-1`, `vm-2`).
 - **`lab2/`** : Fichiers `values.yaml` pour le déploiement Helm de Harbor, Qdrant et Redis.
 - **`lab3/`** : Manifestes et scripts pour l'installation de MLflow.
 - **`lab4/`** :
   - `app.py` : Code source de l'API FastAPI.
   - `appmain.py` : Point d'entrée alternatif.
-  - `ml_training_script.py`, `final_training_with_metrics.py`, `mlflow_experiment.py` : Scripts d'entraînement ML.
+  - `ml_training_script.py`, `final_training_with_metrics.py`, `mlflow_experiment.py`, `train_iris_with_artifacts.py`, `test_evidently.py` : Scripts d'entraînement, artefacts et drift.
   - `inference-deployment.yml` : Manifeste de déploiement de l'API.
   - `argocd-application.yaml` : Définition de l'application Argo CD.
 - **`manifests/`** : Manifestes Kubernetes finaux (`deployment.yaml`, `service.yaml`) pour l'application vectorielle, utilisés par Argo CD.
+- **`docs/images/`** : Captures d'écran du projet (MLflow, Argo CD, Kubernetes).
 
 ## Contribution
 
